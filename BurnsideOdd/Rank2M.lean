@@ -1,0 +1,309 @@
+import BurnsideOdd.Rank2L
+
+set_option linter.unusedSectionVars false
+set_option linter.style.longLine false
+
+namespace BurnsideOdd
+
+namespace Rank2
+
+open Low RankR Ind RankCtx S71 S71b S71c L510 Blk
+
+variable {m n τ : ℕ}
+
+section CT
+
+variable (T : TowerFull m n τ 0 ((1 : ℕ) : ℕ∞)) (hT : T.toTower.RelSpecUpTo 1)
+  (hcan1 : ∀ X, T.can 1 X = can1 n X)
+
+include hT hcan1 in
+set_option maxHeartbeats 4000000 in
+theorem cand_transfer_letter (hodd : n % 2 = 1) (hτ : 5 ≤ τ) (hτn : 36 * τ + 14 ≤ n) {θ : ℕ}
+    {lam mm : ℕ → ℕ} {X R R' : Wd m}
+    (H : (ctxR T).WordHyp θ (X ++ R)) (H' : (ctxR T).WordHyp θ (X ++ R'))
+    {kind : Bool} {seq σ : List ℕ} (hc : (TState.ofWord (ctxR T) θ (X ++ R)).Cand (ctxR T) lam mm kind seq σ)
+    {ut : ℕ} (hlast : seq.getLast? = some ut)
+    {et : ℕ} (hends : ∀ i ∈ seq, ∃ v, OccAt (ctxR T) θ (X ++ R) i v ∧ i + v.length ≤ et)
+    (het : et ≤ X.length) (hiso : LBlock τ (win (X ++ R) et (X.length - et)))
+    (hsucc : ∀ q', succOf ut (TState.ofWord (ctxR T) θ (X ++ R')).labels = some q' →
+      ¬ InX (ctxR T) θ (X ++ R') X q' → ∀ v, OccAt (ctxR T) θ (X ++ R') ut v →
+      LBlock τ (win (X ++ R') (ut + v.length) (q' - (ut + v.length)))) :
+    (TState.ofWord (ctxR T) θ (X ++ R')).Cand (ctxR T) lam mm kind seq σ := by
+  have hC : (ctxR T).Axioms := (hyps T (by omega) (by omega) (by omega)).1
+  have hSτ : (ctxR T).S ≤ (ctxR T).τ := by rw [ctxR_S, ctxR_τ]
+  set s := TState.ofWord (ctxR T) θ (X ++ R) with hsdef
+  set t := TState.ofWord (ctxR T) θ (X ++ R') with htdef
+  have K : TC.Std (ctxR T) := ⟨hC, H.S_pos, H.S_le, H.τ_le⟩
+  have hs := TState.ofWord_invG hC H
+  have ht := TState.ofWord_invG hC H'
+  have hnd := TState.ofWord_nodup hC H
+  have hndt := TState.ofWord_nodup hC H'
+  have hBs := TState.ofWord_bounded hC H
+  have hBt := TState.ofWord_bounded hC H'
+  have hsort := TState.ofWord_sorted hC H
+  have hsortt := TState.ofWord_sorted hC H'
+  have hP := psim_ofWord hC H H' (R := R) (R' := R')
+  have hcm := hc.common
+  have hseqs : seq.Pairwise (· < ·) := hsort.sublist hcm.consecutive.sublist
+  have hseql : ∀ a ∈ seq, a ∈ s.labels := fun a ha => hcm.consecutive.subset ha
+  have hutS : ut ∈ seq := List.mem_of_getLast? hlast
+  have hutl : ut ∈ s.labels := hseql ut hutS
+  have hmemle : ∀ a ∈ seq, a ≤ ut := fun a ha => le_of_getLast hseqs hlast ha
+  have hetX : et < X.length := by
+    by_contra hcon
+    rw [show X.length - et = 0 by omega] at hiso
+    unfold win at hiso
+    rw [List.take_zero] at hiso
+    obtain ⟨M₁, M₂, x0, e, hW, -, hM₁, -, -, -⟩ := hiso
+    have := congrArg List.length hW
+    simp only [List.length_nil, List.length_append] at this
+    exact hM₁ (List.length_eq_zero_iff.mp (by omega))
+  obtain ⟨vt, hot, hvte⟩ := hends ut hutS
+  have hDut : InX (ctxR T) θ (X ++ R) X ut := by
+    refine ⟨hutl, fun P x k y S b ho => ?_⟩
+    obtain ⟨hPl, hlong⟩ := TState.ofWord_occ hC H ho
+    have hoa : OccAt (ctxR T) θ (X ++ R) ut (x ++ k ++ y) := ⟨P, S, hlong, hPl⟩
+    rw [hoa.unique hot, List.length_append, hPl]
+    omega
+  have hDseq : ∀ a ∈ seq, InX (ctxR T) θ (X ++ R) X a := fun a ha =>
+    inX_of_le hC H (hseql a ha) hDut (hmemle a ha)
+  have hbefut : ∀ a ∈ seq, a ≠ ut → Before a ut s.labels := fun a ha hne =>
+    (before_iff_lt _ hsort (hseql a ha) hutl).mpr (by have := hmemle a ha; omega)
+  have hK : ∀ c, c ≤ ut → (c ∈ s.labels ↔ c ∈ t.labels) := fun c hc =>
+    labels_le_iff hC H H' hDut hc
+  have hconsec : seq <:+: t.labels :=
+    infix_transfer hsort hsortt hK hcm.consecutive (fun c hc => hmemle c hc)
+  obtain ⟨P₀, x₀, k₀, y₀, S₀, b₀, ho₀⟩ := TState.occ_exists hs hutl
+  obtain ⟨-, x₀', k₀', y₀', S₀', b₀', ho₀', hu₀⟩ := hP.occ ut hDut P₀ x₀ k₀ y₀ S₀ b₀ ho₀
+  have hP₀l : (P₀ ++ (x₀ ++ k₀ ++ y₀)).length = ut + vt.length := by
+    obtain ⟨hPl, hlong⟩ := TState.ofWord_occ hC H ho₀
+    have hoa : OccAt (ctxR T) θ (X ++ R) ut (x₀ ++ k₀ ++ y₀) := ⟨P₀, S₀, hlong, hPl⟩
+    rw [hoa.unique hot, List.length_append, hPl]
+  obtain ⟨M₁, M₂, x0, e, hWi, he, hM₁, hM₂, hl, hh⟩ := hiso
+  have hwin : win (X ++ R) et (X.length - et) = X.drop et := by
+    unfold win
+    rw [List.drop_append_of_le_length (by omega), List.take_append_of_le_length (by simp)]
+    rw [List.take_of_length_le (by simp)]
+  rw [hwin] at hWi
+  set Gap := (X.drop (ut + vt.length)).take (et - (ut + vt.length)) with hGap
+  have hXd : X.drop (ut + vt.length) = Gap ++ X.drop et := by
+    rw [hGap]
+    conv_lhs => rw [← List.take_append_drop (et - (ut + vt.length)) (X.drop (ut + vt.length))]
+    rw [List.drop_drop]
+    congr 2
+    omega
+  set N := Gap ++ M₁ with hN
+  have hN0 : N ≠ [] := by rw [hN]; simp [hM₁]
+  have hNl : ∀ z ∈ N.getLast?, z.1 ≠ x0.1 := by
+    rw [hN, List.getLast?_append_of_ne_nil _ hM₁]; exact hl
+  have hSform : ∀ R₀ : Wd m, (X ++ R₀).drop (ut + vt.length) =
+      N ++ List.replicate e x0 ++ (M₂ ++ R₀) := by
+    intro R₀
+    rw [List.drop_append_of_le_length (by omega), hXd, hWi, hN]
+    simp [List.append_assoc]
+  have hS₀ : S₀ = N ++ List.replicate e x0 ++ (M₂ ++ R) := by
+    rw [drop_of_word ((TState.ofWord_word (ctxR T) θ (X ++ R)).symm.trans (TState.occ_word ho₀)),
+      hP₀l]
+    exact hSform R
+  have hS₀' : S₀' = N ++ List.replicate e x0 ++ (M₂ ++ R') := by
+    rw [drop_of_word ((TState.ofWord_word (ctxR T) θ (X ++ R')).symm.trans (TState.occ_word ho₀')),
+      ← hu₀, hP₀l]
+    exact hSform R'
+  have tr : ∀ (ρ : List ℕ) (i : ℕ) (z : Wd m) (B : ℕ), ρ.Nodup → (∀ a ∈ ρ, a ∈ seq) →
+      i ∈ seq → s.Side (ctxR T) ρ i z B → t.Side (ctxR T) ρ i z B := by
+    intro ρ i z B hρ hρs hi hz
+    have hρD : ∀ a ∈ ρ, InX (ctxR T) θ (X ++ R) X a := fun a ha => hDseq a (hρs a ha)
+    by_cases hutρ : ut ∈ ρ
+    · by_cases hiut : i = ut
+      · subst hiut
+        rw [TState.side_of_mem hutρ] at hz
+        obtain ⟨P, x, k, y, S, b', P', S', ho, hH, hB⟩ := hz
+        have hγ := hρ.erase i
+        have hiγ : i ∉ ρ.erase i := not_mem_erase_self hρ i
+        have hγs : ∀ a ∈ ρ.erase i, a ∈ seq ∧ a ≠ i := fun a ha =>
+          ⟨hρs a (List.mem_of_mem_erase ha), fun e => hiγ (e ▸ ha)⟩
+        obtain ⟨Z', h'⟩ := psim_run K (ρ.erase i) hs hnd ht hndt hP hγ
+          (fun a ha => hDseq a (hγs a ha).1)
+          (fun a ha => ⟨i, hDut, hiγ, hbefut a (hγs a ha).1 (hγs a ha).2⟩)
+        obtain ⟨-, x', k', y', S₂, b'', ho', hu⟩ := h'.occ i ⟨hDut, hiγ⟩ P x k y S b' ho
+        obtain ⟨z', B', hz'⟩ := TState.side_exists K.ax K.S1 K.Sle K.τS ht hndt hBt
+          (hconsec.subset hutS) hρ
+        rw [TState.side_of_mem hutρ] at hz'
+        obtain ⟨Q, x₂, k₂, y₂, S₃, b₂, Q', T', ho₂, hH₂, hB₂⟩ := hz'
+        obtain ⟨eQ, ex, ek, ey, eS, eb⟩ := TState.occ_unique K.ax ho' ho₂
+        subst eQ ex ek ey eS
+        have hzz := hat_transfer_letter T hT hcan1 hodd hτ hτn hs hnd ht hndt hBs hP hγ
+          (fun a ha => hDseq a (hγs a ha).1) hDut hiγ
+          (fun a ha => hbefut a (hγs a ha).1 (hγs a ha).2) ho₀ ho₀' he hN0 hNl hS₀ hS₀'
+          ho ho' hu hH hH₂
+        subst hzz
+        obtain ⟨-, hbr, hfb, hkb⟩ := occAux_data _ _ _ ho
+        obtain ⟨-, hbr', hfb', -⟩ := occAux_data _ _ _ ho'
+        have hbb : b''.length = b'.length := K.ax.root_length_eq hbr hbr' hfb
+          (by rw [hu]; exact hfb') (by simp only [List.length_append]; omega)
+        rw [TState.side_of_mem hutρ]
+        exact ⟨P, x', k', y', S₂, b'', Q', T', ho', hH₂, by rw [hB, hbb]⟩
+      · exact side_transfer_last K hSτ hs hnd ht hndt hBs hBt hP hρ hρD hutρ
+          (fun c hc hne => hbefut c (hρs c hc) hne) (hDseq i hi) (hbefut i hi hiut) hz
+    · by_cases hiut : i = ut
+      · subst hiut
+        exact side_transfer_unturned K hs hnd ht hndt hP hρ hρD
+          (fun c hc => ⟨i, hDut, hutρ, hbefut c (hρs c hc) (fun e => hutρ (e ▸ hc))⟩)
+          hDut hutρ hz
+      · exact side_transfer K hs hnd ht hndt hBs hBt hP hρ hρD hDut hutρ
+          (fun c hc => hbefut c (hρs c hc) (fun e => hutρ (e ▸ hc))) (hDseq i hi)
+          (hbefut i hi hiut) hz
+  have hσs : ∀ a ∈ σ, a ∈ seq := hcm.sub
+  have htog : ∀ a, a ∈ seq → ∀ c ∈ toggle a σ, c ∈ seq := by
+    intro a ha c hc
+    rcases mem_of_mem_toggle hc with e | e
+    · exact e ▸ ha
+    · exact hσs c e
+  refine ⟨⟨hconsec, hcm.two, hcm.sub, hcm.nodup, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+  ·
+    intro a₀ a₁ h0 h1
+    have ha₀ : a₀ ∈ seq := List.mem_of_getElem? h0
+    have ha₁ : a₁ ∈ seq := List.mem_of_getElem? h1
+    obtain ⟨ρ, hρ, hρa, hcase⟩ := hcm.c1 a₀ a₁ h0 h1
+    have hρs' : ∀ a ∈ ρ, a ∈ seq := fun a ha => by
+      rcases hρa a ha with e | e
+      · exact e ▸ ha₀
+      · exact e ▸ ha₁
+    have htg : ∀ b, b ∈ seq → ∀ c ∈ toggle b ρ, c ∈ seq := by
+      intro b hb c hc
+      rcases mem_of_mem_toggle hc with e | e
+      · exact e ▸ hb
+      · exact hρs' c e
+    refine ⟨ρ, hρ, hρa, ?_⟩
+    rcases hcase with ⟨z, z', B, B', hz, hz', hne⟩ | ⟨z, z', B, B', hz, hz', hne⟩
+    · exact Or.inl ⟨z, z', B, B', tr ρ a₁ z B hρ hρs' ha₁ hz,
+        tr _ a₁ z' B' (toggle_nodup hρ) (htg a₀ ha₀) ha₁ hz', hne⟩
+    · exact Or.inr ⟨z, z', B, B', tr ρ a₀ z B hρ hρs' ha₀ hz,
+        tr _ a₀ z' B' (toggle_nodup hρ) (htg a₁ ha₁) ha₀ hz', hne⟩
+  ·
+    intro a₀ a₁ h0 h1
+    have ha₀ : a₀ ∈ seq := List.mem_of_getElem? h0
+    have ha₁ : a₁ ∈ seq := List.mem_of_getElem? h1
+    obtain ⟨z, z', B, B', hz, hz', h3, h3'⟩ := hcm.c3 a₀ a₁ h0 h1
+    exact ⟨z, z', B, B', tr σ a₁ z B hcm.nodup hσs ha₁ hz,
+      tr _ a₁ z' B' (toggle_nodup hcm.nodup) (htog a₀ ha₀) ha₁ hz', h3, h3'⟩
+  ·
+    intro p a a' hp ha ha'
+    have haS : a ∈ seq := List.mem_of_getElem? ha
+    have ha'S : a' ∈ seq := List.mem_of_getElem? ha'
+    obtain ⟨z, B, hz, h4⟩ := hcm.c4 p a a' hp ha ha'
+    exact ⟨z, B, tr _ a' z B (toggle_nodup hcm.nodup) (htog a haS) ha'S hz, h4⟩
+  ·
+    intro p a hp hp' ha
+    have haS : a ∈ seq := List.mem_of_getElem? ha
+    obtain ⟨z, B, hz, h2⟩ := hc.c2 p a hp hp' ha
+    exact ⟨z, B, tr σ a z B hcm.nodup hσs haS hz, h2⟩
+  ·
+    intro a ha
+    have haS : a ∈ seq := List.mem_of_getLast? ha
+    obtain ⟨z, B, hz, h2⟩ := hc.last a ha
+    exact ⟨z, B, tr σ a z B hcm.nodup hσs haS hz, h2⟩
+  ·
+    intro a ℓ ha hr
+    have hau : a = ut := Option.some.inj (ha.symm.trans hlast)
+    subst hau
+    have haS : a ∈ seq := List.mem_of_getLast? ha
+    obtain ⟨hlt, hℓt⟩ := rightOf_lt hsortt hr
+    obtain ⟨q', hq'⟩ : ∃ q', succOf a t.labels = some q' := by
+      obtain ⟨l₁, l₂, l₃, hl⟩ := hr
+      have := succOf_exists_of_rightOf l₁ l₂ l₃ (hl ▸ hndt)
+      rw [hl]
+      exact this
+    have haq' := ofWord_succOf_lt _ hsortt hq'
+    have hqσ : q' ∉ σ := fun hm => by have := hmemle q' (hσs q' hm); omega
+    have hal : a ∈ t.labels := hconsec.subset haS
+    have hσl : ∀ c ∈ σ, c ∈ t.labels := fun c hc => hconsec.subset (hσs c hc)
+    obtain ⟨z, B, hz, h2⟩ := hc.last a ha
+    have hzt := tr σ a z B hcm.nodup hσs haS hz
+    by_cases hℓq : ℓ = q'
+    · subst hℓq
+      by_cases hqX : InX (ctxR T) θ (X ++ R') X ℓ
+      ·
+        have hP' := psim_ofWord hC H' H (R := R') (R' := R)
+        have hDq : InX (ctxR T) θ (X ++ R) X ℓ := by
+          refine ⟨(hP'.mem ℓ hqX).2, fun P x k y S b ho => ?_⟩
+          obtain ⟨P₁, x₁, k₁, y₁, S₁, b₁, ho₁⟩ := TState.occ_exists ht hqX.1
+          obtain ⟨hlt₁, x', k', y', S', b', ho', hu⟩ := hP'.occ ℓ hqX P₁ x₁ k₁ y₁ S₁ b₁ ho₁
+          obtain ⟨e1, e2, e3, e4, -, -⟩ := TState.occ_unique K.ax ho' ho
+          rw [← e1, ← e2, ← e3, ← e4, ← hu]
+          exact hlt₁
+        have hK' : ∀ c, c ≤ ℓ → (c ∈ t.labels ↔ c ∈ s.labels) := fun c hc =>
+          labels_le_iff hC H' H hqX hc
+        have hqs : succOf a s.labels = some ℓ := succOf_transfer hsortt hsort hK' hq' le_rfl
+        obtain ⟨z₅, B₅, hz₅, h5⟩ := hc.c5 a ℓ ha (rightOf_of_succOf _ hqs)
+        have hqσ' : (ℓ :: σ).Nodup := List.nodup_cons.mpr ⟨hqσ, hcm.nodup⟩
+        refine ⟨z₅, B₅, side_transfer_last K hSτ hs hnd ht hndt hBs hBt hP hqσ' ?_
+          (List.mem_cons_self) ?_ (hDseq a haS)
+          ((before_iff_lt _ hsort hutl hDq.1).mpr haq') hz₅, h5⟩
+        · intro c hc
+          rcases List.mem_cons.mp hc with e | e
+          · rw [e]; exact hDq
+          · exact hDseq c (hσs c e)
+        · intro c hc hne
+          rcases List.mem_cons.mp hc with e | e
+          · exact absurd e hne
+          · exact (before_iff_lt _ hsort (hseql c (hσs c e)) hDq.1).mpr
+              (by have := hmemle c (hσs c e); omega)
+      ·
+        obtain ⟨vt', hot'⟩ := OccAt.of_label hC H' hal
+        have hiso' := hsucc ℓ hq' hqX vt' hot'
+        obtain ⟨z', B', hz', hlen, hB⟩ :=
+          side_succ_letter T hT hcan1 hodd hτ hτn H' hq' hot' hiso' hcm.nodup hσl hqσ hzt
+        refine ⟨z', B', hz', ?_⟩
+        rw [hB, show 2 * z'.length = 2 * z.length by rw [hlen]]
+        exact h2
+    ·
+      have hℓσ : ℓ ∉ σ := fun hm => by have := hmemle ℓ (hσs ℓ hm); omega
+      have hσℓ : (ℓ :: σ).Nodup := List.nodup_cons.mpr ⟨hℓσ, hcm.nodup⟩
+      obtain ⟨z₁, B₁, hz₁⟩ := TState.side_exists K.ax K.S1 K.Sle K.τS ht hndt hBt hal hσℓ
+      have h2s := hcm.two
+      obtain ⟨p, hp⟩ : ∃ p, seq[seq.length - 2]? = some p :=
+        ⟨seq[seq.length - 2]'(by omega), List.getElem?_eq_getElem _⟩
+      have hla : seq[seq.length - 2 + 1]? = some a := by
+        rw [show seq.length - 2 + 1 = seq.length - 1 by omega, ← List.getLast?_eq_getElem?]
+        exact ha
+      have hpa : succOf p t.labels = some a := succOf_of_infix hconsec hndt hp hla
+      have hpa_lt : p < a := ofWord_succOf_lt _ hsortt hpa
+      have hσl' : ∀ c ∈ ℓ :: σ, c ∈ t.labels := by
+        intro c hc
+        rcases List.mem_cons.mp hc with e | e
+        · rw [e]; exact hℓt
+        · exact hσl c e
+      obtain ⟨hB, hlen⟩ := TState.side_congr' K.ax K.S1 K.Sle K.τS ht hndt hBt hpa hσℓ hcm.nodup
+        hσl' hσl
+        (by simp only [List.mem_cons]; constructor
+            · rintro (e | e)
+              · omega
+              · exact e
+            · exact Or.inr)
+        (by simp only [List.mem_cons]; constructor
+            · rintro (e | e)
+              · omega
+              · exact e
+            · exact Or.inr)
+        (by
+          constructor
+          · rintro ⟨m', hm', hsm⟩
+            rw [hq'] at hsm
+            have e := Option.some.inj hsm
+            subst e
+            rcases List.mem_cons.mp hm' with e | e
+            · exact absurd e.symm hℓq
+            · exact ⟨_, e, hq'⟩
+          · rintro ⟨m', hm', hsm⟩
+            exact ⟨m', List.mem_cons_of_mem _ hm', hsm⟩)
+        hz₁ hzt
+      refine ⟨z₁, B₁, hz₁, ?_⟩
+      rw [hB, show 2 * z₁.length = 2 * z.length by rw [hlen]]
+      exact h2
+
+end CT
+
+end Rank2
+
+end BurnsideOdd
