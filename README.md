@@ -4,6 +4,8 @@ This repository contains Lean 4 proofs, built on Mathlib, of two theorems about 
 
 **Author:** Mariia Matveeva. The formalization was developed with the assistance of Claude (Anthropic).
 
+**Paper:** *The free Burnside groups of odd exponent I. Exponents at least 449*. Outline of the proof: [arXiv:2612.09287](https://arxiv.org/abs/2612.09287). Full proof: [maidenhead.solutions/projects/burnside](https://maidenhead.solutions/projects/burnside/).
+
 ## Theorems
 
 For every m ≥ 2, the group B(m, n) is infinite in each of the following cases.
@@ -33,7 +35,7 @@ Both proofs follow A. Atkarskaya, E. Rips and K. Tent, *The Burnside problem for
 - **Theorem A** is the theorem of Atkarskaya, Rips and Tent, with their constant τ = 15, which gives 557. Some steps of their paper could not be formalized as printed; the formal proof supplies the missing arguments and replaces the ones that do not work.
 - **Theorem B** carries out the same construction with τ = 12, which gives 449. For this value three statements of the induction step need new proofs: the splicing hypothesis IH 11, the count of periodic shifts in Proposition 7.19, and the layout statement of Lemma 7.18.
 
-The written proof of Theorem B, with an appendix on the changes to the paper of Atkarskaya, Rips and Tent, is M. Matveeva and A. Miasnikov, *The free Burnside groups of odd exponent I. Exponents at least 449* (manuscript).
+The written proof of Theorem B, with an appendix on the changes to the paper of Atkarskaya, Rips and Tent, is the paper *The free Burnside groups of odd exponent I. Exponents at least 449*: an outline of the proof (29 pages) is [arXiv:2612.09287](https://arxiv.org/abs/2612.09287), and the full proof (134 pages) is on the project page [maidenhead.solutions/projects/burnside](https://maidenhead.solutions/projects/burnside/).
 
 The two proofs share the construction of the towers of relators and the combinatorics on words (479 modules), and differ in the case analysis for the chosen τ.
 
