@@ -80,3 +80,7 @@ Names of modules and declarations refer to the paper of Atkarskaya, Rips and Ten
 
 - Lean: `leanprover/lean4:v4.35.0` (file `lean-toolchain`)
 - Mathlib: `v4.35.0` (revision `56a005855ea17e0b0958f73ec801ae140b0a1679`, see `lake-manifest.json`)
+
+## License
+
+This project is licensed under the GNU General Public License v3.0. See the file `LICENSE` for the full text.
